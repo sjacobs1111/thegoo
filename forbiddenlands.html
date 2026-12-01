@@ -5413,5 +5413,46 @@
       });
     })();
   </script>
+<script>
+    (function patchMindResilienceVideos() {
+      const DIRECT_VIDEOS = {
+        mr1:  { url: "https://www.youtube.com/watch?v=N2l8x-qLL_0", duration: "5:04" },
+        mr2:  { url: "https://www.youtube.com/watch?v=WuyPuH9ojCE", duration: "4:15" },
+        mr3:  { url: "https://www.youtube.com/watch?v=tK2LaefZcy8", duration: "13:16" },
+        mr4:  { url: "https://www.youtube.com/watch?v=rMHus-0wFSo", duration: "10:41" },
+        mr5:  { url: "https://www.youtube.com/watch?v=hEPCTFuuqgY", duration: "4:45" },
+        mr6:  { url: "https://www.youtube.com/watch?v=SJnsOSQtZmg", duration: "5:25" },
+        mr7:  { url: "https://www.youtube.com/watch?v=vXAr5dh23zU", duration: "10:33" },
+        mr8:  { url: "https://www.youtube.com/watch?v=RJui7D3GpbM", duration: "6:10" },
+        mr9:  { url: "https://www.youtube.com/watch?v=hmFQqjMF_f0", duration: "3:47" },
+        mr10: { url: "https://www.youtube.com/watch?v=dZ2I1Q719II", duration: "13:03" },
+        mr11: { url: "https://www.youtube.com/watch?v=5BEmcnsa8Oc", duration: "5:28" },
+        mr12: { url: "https://www.youtube.com/watch?v=aAVGyRMS3gE", duration: "13:20" },
+        mr13: { url: "https://www.youtube.com/watch?v=R9OCA6UFE-0", duration: "5:30" },
+        mr14: { url: "https://www.youtube.com/watch?v=cIV4tBBUIec", duration: "7:20" },
+        mr15: { url: "https://www.youtube.com/watch?v=vU1-S3LgzC0", duration: "11:25" },
+        mr16: { url: "https://www.youtube.com/watch?v=a4opDJOCEKA", duration: "5:40" },
+        mr17: { url: "https://www.youtube.com/watch?v=4ZlQ2M7ndiI", duration: "5:15" },
+        mr18: { url: "https://www.youtube.com/watch?v=rSmDYdtYyVg", duration: "9:30" },
+        mr19: { url: "https://www.youtube.com/watch?v=R7Tx2HCvZLE", duration: "9:40" },
+        mr20: { url: "https://www.youtube.com/watch?v=4KbSRXP0wik", duration: "10:20" }
+      };
+
+      Object.keys(DIRECT_VIDEOS).forEach(function (id) {
+        if (typeof ALL_EPISODES !== "undefined" && ALL_EPISODES[id]) {
+          ALL_EPISODES[id].youtubeUrl = DIRECT_VIDEOS[id].url;
+          ALL_EPISODES[id].duration = DIRECT_VIDEOS[id].duration;
+        }
+        if (typeof MIND_RESILIENCE_EPISODES !== "undefined" && MIND_RESILIENCE_EPISODES[id]) {
+          MIND_RESILIENCE_EPISODES[id].youtubeUrl = DIRECT_VIDEOS[id].url;
+          MIND_RESILIENCE_EPISODES[id].duration = DIRECT_VIDEOS[id].duration;
+        }
+      });
+
+      if (document.readyState !== "loading" && typeof renderAll === "function") {
+        renderAll();
+      }
+    })();
+  </script>
 </body>
 </html>
