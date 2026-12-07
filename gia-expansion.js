@@ -1119,11 +1119,15 @@ renderSeriesSwitcher = function () {
 // Sync header counts and initialize structures
 (function initGiaExpansion() {
   function syncHeader() {
+    const sub = document.getElementById("headerSubtitle");
+    if (sub) {
+      sub.textContent = "US History, Digital Info, Psychology, Astronomy, Mind/Resilience, Cats & Civics & Evening Journal • Purr-fect Quizzes & Flashcards";
+    }
     const totalDisciplines = SERIES_ORDER.length;
     const totalQuests = SERIES_ORDER.reduce((sum, key) => sum + (SERIES_CONFIG[key] ? SERIES_CONFIG[key].episodes.length : 0), 0);
     document.querySelectorAll("header span").forEach(sp => {
       if (sp.textContent && sp.textContent.includes("Disciplines")) {
-        sp.textContent = sp.textContent.replace(/\d+\s*Disciplines\s*•\s*\d+\s*Quests/, `${totalDisciplines} Disciplines • ${totalQuests} Quests`);
+        sp.textContent = `🐾 Gia's Edition • ${totalDisciplines} Disciplines • ${totalQuests} Eps`;
       }
     });
   }
