@@ -5468,6 +5468,21 @@
       });
     })();
   </script>
-
+// Update top header badge and subtitle to reflect 5 Disciplines • 70 Eps (Gia's Cat-ademy)
+    (function updateHeaderForFiveDisciplines() {
+      const sub = document.getElementById("headerSubtitle");
+      if (sub) {
+        sub.textContent = "US History, Digital Info, Psychology, Astronomy & Mind/Resilience • Purr-fect Quizzes & Flashcards";
+      }
+      document.querySelectorAll("header span").forEach(sp => {
+        if (sp.textContent && sp.textContent.includes("4 Disciplines")) {
+          sp.textContent = "🐾 Gia's Edition • 5 Disciplines • 70 Eps";
+        }
+      });
+    })();
+  </script>
+  <script src="gia-expansion.js"></script>
+</body>
+</html>
 </body>
 </html>
