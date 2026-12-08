@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Rummikub Offline — 2–4 Players</title>
+  <style>
+    :root {
+      --bg: #0c1914;
+      --surface: #13261f;
+      --surface-2: #1c382d;
+      --border: #2c5243;
+      --text: #f8fafc;
+      --text-muted: #9fb8ad;
+      --accent: #fbbf24;
+      --accent-dark: #d97706;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --tile-bg: #fefce8;
+      --tile-border: #e5deb5;
+      --tile-shadow: #cbbf8a;
+      --c-black: #111827;
+      --c-red: #dc2626;
+      --c-blue: #2563eb;
+      --c-orange: #f59e0b;
+    }
+
+    [data-theme="light"] {
+      --bg: #e7e0d3;
+      --surface: #f5f0e6;
+      --surface-2: #e6decb;
+      --border: #cbbba0;
+      --text: #1c1917;
+      --text-muted: #57534e;
+      --accent: #d97706;
+      --accent-dark: #b45309;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --tile-bg: #fffdf5;
+      --tile-border: #d6cbb0;
+      --tile-shadow: #b8aa88;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex: 0 0 auto;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand h1 {
+      font-size: 1.1rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+
+    .pool-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-icon {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .btn-icon:active { transform: scale(0.93); }
+
+    /* Players Strip */
+    .players-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex: 0 0 auto;
+    }
+
+    .player-chip {
+      background: var(--surface);
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.72rem;
+      transition: all 0.15s;
+    }
+
+    .player-chip.active {
+      border-color: var(--accent);
+      background: var(--surface-2);
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.25);
+    }
+
+    .player-chip-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+    }
+
+    .player-chip-sub {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+
+    .meld-tag {
+      font-size: 0.6rem;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .meld-tag.done { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+    .meld-tag.pending { background: rgba(251, 191, 36, 0.15); color: var(--accent); }
+
+    /* Table Area */
+    .table-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 10px;
+      position: relative;
+    }
+
+    .empty-table-hint {
+      width: 100%;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      padding: 28px 16px;
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    .meld-group {
+      background: rgba(0, 0, 0, 0.22);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-wrap: wrap;
+      max-width: 100%;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    [data-theme="light"] .meld-group {
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    .meld-group.invalid {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    .meld-group.drop-target {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.3);
+      cursor: pointer;
+    }
+
+    .meld-add-btn {
+      width: 26px;
+      height: 38px;
+      border-radius: 6px;
+      border: 1.5px dashed var(--accent);
+      background: rgba(251, 191, 36, 0.12);
+      color: var(--accent);
+      font-size: 1rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    /* Rummikub Tile */
+    .tile {
+      width: 32px;
+      height: 44px;
+      background: var(--tile-bg);
+      border: 1px solid var(--tile-border);
+      border-bottom: 3px solid var(--tile-shadow);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.05rem;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.1s, box-shadow 0.1s;
+      touch-action: manipulation;
+      flex-shrink: 0;
+    }
+
+    .tile.selected {
+      transform: translateY(-6px);
+      box-shadow: 0 0 0 2.5px var(--accent), 0 6px 12px rgba(0,0,0,0.4);
+      z-index: 5;
+    }
+
+    .tile.new-this-turn {
+      box-shadow: inset 0 0 0 1.5px rgba(34, 197, 94, 0.65);
+    }
+
+    .tile.c-black { color: var(--c-black); }
+    .tile.c-red { color: var(--c-red); }
+    .tile.c-blue { color: var(--c-blue); }
+    .tile.c-orange { color: var(--c-orange); }
+
+    .tile-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.45;
+      margin-top: 1px;
+    }
+
+    .tile.joker {
+      font-size: 1.15rem;
+    }
+
+    /* Status / Toast Bar */
+    .status-banner {
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-align: center;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      flex: 0 0 auto;
+    }
+    .status-banner.error { color: #fca5a5; background: rgba(239, 68, 68, 0.2); }
+    [data-theme="light"] .status-banner.error { color: #b91c1c; background: rgba(239, 68, 68, 0.12); }
+    .status-banner.success { color: var(--success); }
+
+    /* Action Bar */
+    .action-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex: 0 0 auto;
+      overflow-x: auto;
+    }
+
+    .btn-act {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+      flex: 1;
+      text-align: center;
+    }
+    .btn-act:active:not(:disabled) { transform: scale(0.95); }
+    .btn-act:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    .btn-act.primary {
+      background: var(--success);
+      border-color: #16a34a;
+      color: #ffffff;
+    }
+    .btn-act.accent {
+      background: var(--accent);
+      border-color: var(--accent-dark);
+      color: #111827;
+    }
+
+    /* Player Rack */
+    .rack-container {
+      background: var(--surface-2);
+      border-top: 2px solid var(--border);
+      padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+      -webkit-touch-callout: none;
+    }
+
+    .rack-container.rack-hidden .rack-tiles .tile {
+      background: var(--surface);
+      border-color: var(--border);
+      border-bottom-color: var(--bg);
+      box-shadow: none;
+      transform: none;
+    }
+
+    .rack-container.rack-hidden .rack-tiles .tile > * {
+      visibility: hidden;
+    }
+
+    .rack-container.rack-hidden .rack-tiles .tile::after {
+      content: '✦';
+      position: absolute;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      opacity: 0.35;
+    }
+
+    .rack-peek-hint {
+      display: none;
+      position: absolute;
+      left: 50%;
+      top: 58%;
+      transform: translate(-50%, -50%);
+      background: rgba(12, 25, 20, 0.92);
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      z-index: 15;
+    }
+
+    [data-theme="light"] .rack-peek-hint {
+      background: rgba(245, 240, 230, 0.96);
+    }
+
+    .rack-container.rack-hidden .rack-peek-hint {
+      display: block;
+    }
+
+    .rack-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .sort-btns {
+      display: flex;
+      gap: 5px;
+    }
+
+    .chip-btn {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .rack-tiles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-height: 148px;
+      overflow-y: auto;
+      padding: 4px 2px;
+      align-items: center;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 390px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.55);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .seg-group {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--accent);
+      color: #111827;
+      border-color: var(--accent);
+    }
+
+    .seat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .seat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .seat-input {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.85rem;
+      width: 120px;
+      outline: none;
+    }
+
+    .seat-toggle {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-full {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #111827;
+      font-size: 0.92rem;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .score-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 0.82rem;
+    }
+    .score-table th, .score-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .score-table th { color: var(--text-muted); font-size: 0.72rem; }
+    .score-table td.num { text-align: right; font-weight: 800; }
+
+    @media (min-width: 640px) {
+      .tile { width: 38px; height: 52px; font-size: 1.2rem; }
+      .meld-add-btn { width: 30px; height: 46px; }
+      .rack-tiles { max-height: 170px; }
+    }
+  </style>
+</head>
+<body data-theme="dark">
+
+  <header>
+    <div class="brand">
+      <h1>RUMMIKUB</h1>
+      <span class="pool-badge" id="pool-badge">Pool: 78</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" id="btn-sound" title="Toggle Sound">🔊</button>
+      <button class="btn-icon" id="btn-theme" title="Toggle Theme">🌙</button>
+      <button class="btn-icon" id="btn-rules" title="Rules">?</button>
+      <button class="btn-icon" id="btn-settings" title="New Game & Players">⚙️</button>
+    </div>
+  </header>
+
+  <div class="players-bar" id="players-bar"></div>
+
+  <div class="table-area" id="table-area"></div>
+
+  <div class="status-banner" id="status-banner">Select tiles from your rack, then tap "+ New Meld" or an existing meld.</div>
+
+  <div class="action-bar">
+    <button class="btn-act accent" id="btn-new-meld" disabled>+ New Meld</button>
+    <button class="btn-act" id="btn-return-tile" disabled>↩ To Rack</button>
+    <button class="btn-act" id="btn-reset-turn" disabled>↺ Reset</button>
+    <button class="btn-act" id="btn-draw">Draw Tile</button>
+    <button class="btn-act primary" id="btn-end-turn" disabled>✓ End Turn</button>
+  </div>
+
+  <div class="rack-container" id="rack-container">
+    <div class="rack-header">
+      <span id="rack-owner-label">Your Rack (14 tiles)</span>
+      <div class="sort-btns">
+        <button class="chip-btn" id="btn-privacy-toggle" title="Hold-to-Peek privacy mode">🔒 Hide</button>
+        <button class="chip-btn" id="btn-sort-smart" title="Multi-number groups first, then color & number">Smart ✦</button>
+        <button class="chip-btn" id="btn-sort-num">Sort 123</button>
+        <button class="chip-btn" id="btn-sort-color">Sort 🎨</button>
+      </div>
+    </div>
+    <div class="rack-tiles" id="rack-tiles"></div>
+    <div class="rack-peek-hint" id="rack-peek-hint">👁️ Hold finger on rack to view tiles</div>
+  </div>
+
+  <!-- Game Setup Modal -->
+  <div class="modal-overlay" id="modal-settings">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">New Game Setup</span>
+        <button class="btn-icon" id="btn-close-settings" style="width:28px;height:28px;">✕</button>
+      </div>
+      <label class="form-label">Number of Players</label>
+      <div class="seg-group" id="player-count-group">
+        <button class="seg-btn active" data-count="2">2 Players</button>
+        <button class="seg-btn" data-count="3">3 Players</button>
+        <button class="seg-btn" data-count="4">4 Players</button>
+      </div>
+      <label class="form-label">Players (Tap Human/Bot to toggle)</label>
+      <div class="seat-list" id="seat-list"></div>
+      <button class="btn-full" id="btn-start-game">Start New Game</button>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div class="modal-overlay" id="modal-rules">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">How to Play Rummikub</span>
+        <button class="btn-icon" id="btn-close-rules" style="width:28px;height:28px;">✕</button>
+      </div>
+      <div style="font-size:0.82rem; line-height:1.5; color:var(--text-muted); display:flex; flex-direction:column; gap:9px;">
+        <p><strong style="color:var(--text)">Valid Melds (3+ tiles):</strong><br>
+        • <strong>Group:</strong> 3 or more tiles of the same number in any colors (no 4-tile or duplicate-color limit).<br>
+        • <strong>Run:</strong> 3+ consecutive numbers in the same color (e.g. Blue 4-5-6-7).</p>
+        <p><strong style="color:var(--text)">Open Table Play:</strong> From your very first turn, there is no 30-point minimum—you can immediately play new melds, add tiles to other players' melds, pull tiles off existing melds to form new ones, or swap a Joker out by replacing it with the real tile it represents.</p>
+        <p><strong style="color:var(--text)">Controls:</strong> Tap tiles in your rack to select one or more, then tap <strong>+ New Meld</strong> or tap a <strong>+</strong> button on any table meld. If you get stuck rearranging, tap <strong>↺ Reset</strong> to restore the turn.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pass & Play Privacy Curtain -->
+  <div class="modal-overlay" id="modal-privacy">
+    <div class="modal-card" style="text-align:center;">
+      <div class="modal-title" style="margin-bottom:8px;" id="privacy-title">Pass Device</div>
+      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;" id="privacy-sub">Pass the screen to the next player so nobody peeks at their rack.</p>
+      <button class="btn-full" id="btn-privacy-ready">I'm Ready — Show Rack</button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-overlay" id="modal-gameover">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title" id="gameover-title">Game Over!</span>
+      </div>
+      <div id="gameover-body"></div>
+      <button class="btn-full" id="btn-play-again">Play Again</button>
+    </div>
+  </div>
+
+  <script>
+    const COLORS = ['black', 'red', 'blue', 'orange'];
+    const COLOR_ORDER = { black: 0, red: 1, blue: 2, orange: 3 };
+
+    /* Web Audio Sound Synthesizer */
+    const sound = {
+      ctx: null,
+      enabled: true,
+      init() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        } catch (e) {}
+      },
+      clack(freq = 520) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const t = this.ctx.currentTime;
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(180, t + 0.045);
+          gain.gain.setValueAtTime(0.14, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(t + 0.05);
+        } catch (e) {}
+      },
+      win() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        [523, 659, 784, 1046].forEach((f, i) => {
+          setTimeout(() => this.clack(f), i * 90);
+        });
+      }
+    };
+
+    /* Game State */
+    const state = {
+      players: [],
+      pool: [],
+      tableMelds: [], // Array of { id, tiles: [tileObj], isOriginalBeforeTurn: bool }
+      currentTurnIndex: 0,
+      selectedIds: new Set(), // Selected tile IDs (either in active rack or on table)
+      turnSnapshot: null, // Snapshot at start of human turn for Reset
+      tilesPlacedThisTurn: new Set(), // IDs of tiles placed from rack during this turn
+      isBotThinking: false,
+      gameOver: false,
+      nextMeldId: 1,
+      privacyEnabled: false,
+      isPeeking: false,
+      suppressTileClick: false
+    };
+
+    /* Build 106-Tile Deck */
+    function createDeck() {
+      const deck = [];
+      let id = 1;
+      for (let copy = 0; copy < 2; copy++) {
+        for (const color of COLORS) {
+          for (let num = 1; num <= 13; num++) {
+            deck.push({ id: id++, number: num, color, isJoker: false });
+          }
+        }
+      }
+      deck.push({ id: id++, number: 0, color: 'black', isJoker: true });
+      deck.push({ id: id++, number: 0, color: 'red', isJoker: true });
+      // Fisher-Yates shuffle
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    /* ==========================================================
+       MELD VALIDATION & POINT CALCULATION (Supports Jokers!)
+       ========================================================== */
+    function validateMeld(tiles) {
+      if (!tiles || tiles.length < 3) {
+        return { valid: false, type: null, points: 0, ordered: tiles || [], reason: `Meld has ${tiles ? tiles.length : 0} tile(s); needs at least 3.` };
+      }
+
+      const jokers = tiles.filter(t => t.isJoker);
+      const normals = tiles.filter(t => !t.isJoker);
+
+      if (normals.length === 0) {
+        return { valid: false, type: null, points: 0, ordered: tiles, reason: 'Meld needs at least one numbered tile.' };
+      }
+
+      // 1. Check Group (3 or more tiles of the same number, any colors, no size limit)
+      const targetNum = normals[0].number;
+      const allSameNum = normals.every(t => t.number === targetNum);
+      if (allSameNum) {
+        return {
+          valid: true,
+          type: 'group',
+          points: targetNum * tiles.length,
+          ordered: [...normals.sort((a, b) => COLOR_ORDER[a.color] - COLOR_ORDER[b.color]), ...jokers],
+          reason: null
+        };
+      }
+
+      // 2. Check Run (3+ tiles, same color, consecutive numbers 1..13)
+      const targetColor = normals[0].color;
+      if (normals.every(t => t.color === targetColor) && tiles.length <= 13) {
+        const sortedNormals = [...normals].sort((a, b) => a.number - b.number);
+        // Check duplicate numbers
+        let hasDup = false;
+        for (let i = 1; i < sortedNormals.length; i++) {
+          if (sortedNormals[i].number === sortedNormals[i - 1].number) {
+            hasDup = true;
+            break;
+          }
+        }
+        if (!hasDup) {
+          let jokersNeeded = 0;
+          for (let i = 1; i < sortedNormals.length; i++) {
+            jokersNeeded += (sortedNormals[i].number - sortedNormals[i - 1].number - 1);
+          }
+          if (jokersNeeded <= jokers.length) {
+            // Valid run! Build ordered array placing jokers in gaps, then at ends
+            const remainingJokers = [...jokers];
+            const ordered = [];
+            const minNum = sortedNormals[0].number;
+            const maxNum = sortedNormals[sortedNormals.length - 1].number;
+
+            // Fill internal gaps
+            for (let i = 0; i < sortedNormals.length; i++) {
+              ordered.push(sortedNormals[i]);
+              if (i < sortedNormals.length - 1) {
+                const gap = sortedNormals[i + 1].number - sortedNormals[i].number - 1;
+                for (let g = 0; g < gap; g++) {
+                  ordered.push(remainingJokers.pop());
+                }
+              }
+            }
+
+            // Place leftover jokers at right (if <= 13) or left (if >= 1)
+            let rightNum = maxNum;
+            let leftNum = minNum;
+            while (remainingJokers.length > 0) {
+              if (rightNum < 13) {
+                rightNum++;
+                ordered.push(remainingJokers.pop());
+              } else if (leftNum > 1) {
+                leftNum--;
+                ordered.unshift(remainingJokers.pop());
+              } else {
+                break;
+              }
+            }
+
+            // Calculate exact sum of the consecutive sequence [leftNum .. leftNum + tiles.length - 1]
+            let pts = 0;
+            for (let n = leftNum; n < leftNum + tiles.length; n++) {
+              pts += n;
+            }
+            return { valid: true, type: 'run', points: pts, ordered };
+          }
+        }
+      }
+
+      const allSameColor = normals.every(t => t.color === targetColor);
+      if (!allSameColor) {
+        return { valid: false, type: null, points: 0, ordered: tiles, reason: 'Tiles must be the same number (different colors) or consecutive numbers (same color).' };
+      }
+      return { valid: false, type: null, points: 0, ordered: tiles, reason: 'Run must have consecutive numbers without duplicates.' };
+    }
+
+    /* Find where a tile currently lives */
+    function findTileLocation(tileId) {
+      const activeP = state.players[state.currentTurnIndex];
+      const rackIdx = activeP.rack.findIndex(t => t.id === tileId);
+      if (rackIdx !== -1) return { zone: 'rack', index: rackIdx, tile: activeP.rack[rackIdx] };
+
+      for (let m = 0; m < state.tableMelds.length; m++) {
+        const tIdx = state.tableMelds[m].tiles.findIndex(t => t.id === tileId);
+        if (tIdx !== -1) {
+          return { zone: 'table', meldIndex: m, index: tIdx, tile: state.tableMelds[m].tiles[tIdx] };
+        }
+      }
+      return null;
+    }
+
+    /* ==========================================================
+       GAME LIFECYCLE & SETUP
+       ========================================================== */
+    let setupConfig = {
+      count: 2,
+      seats: [
+        { name: 'Player 1', type: 'human' },
+        { name: 'Bot 2', type: 'bot' },
+        { name: 'Bot 3', type: 'bot' },
+        { name: 'Bot 4', type: 'bot' }
+      ]
+    };
+
+    function startNewGame(playerDefs) {
+      state.pool = createDeck();
+      state.tableMelds = [];
+      state.players = playerDefs.map((def, idx) => ({
+        id: idx + 1,
+        name: def.name,
+        type: def.type,
+        rack: state.pool.splice(0, 14),
+        hasMelded: false,
+        score: 0
+      }));
+      // Sort first human's rack by color nicely
+      state.players.forEach(p => sortRackByColor(p.rack));
+
+      state.currentTurnIndex = 0;
+      state.selectedIds.clear();
+      state.tilesPlacedThisTurn.clear();
+      state.isBotThinking = false;
+      state.gameOver = false;
+      state.nextMeldId = 1;
+      const humanCount = state.players.filter(p => p.type === 'human').length;
+      state.privacyEnabled = humanCount > 1;
+      state.isPeeking = false;
+
+      beginTurn(false);
+    }
+
+    function beginTurn(showPrivacyIfMultiHuman = true) {
+      if (state.gameOver) return;
+      const activeP = state.players[state.currentTurnIndex];
+      state.selectedIds.clear();
+      state.tilesPlacedThisTurn.clear();
+
+      // Snapshot for Turn Reset
+      state.turnSnapshot = {
+        rack: activeP.rack.map(t => ({ ...t })),
+        tableMelds: state.tableMelds.map(m => ({
+          id: m.id,
+          isOriginalBeforeTurn: true,
+          tiles: m.tiles.map(t => ({ ...t }))
+        }))
+      };
+      // Mark all current table melds as pre-existing
+      state.tableMelds.forEach(m => { m.isOriginalBeforeTurn = true; });
+
+      renderAll();
+
+      if (activeP.type === 'bot') {
+        state.isBotThinking = true;
+        setStatus(`🤖 ${activeP.name} is thinking...`, 'normal');
+        renderActionBar();
+        setTimeout(() => runBotTurn(activeP), 600);
+      } else {
+        state.isBotThinking = false;
+        state.isPeeking = false;
+        updateRackPrivacy();
+        setStatus(`${activeP.name}: Play tiles or rearrange melds, then End Turn.`, 'normal');
+        renderActionBar();
+      }
+    }
+
+    /* ==========================================================
+       HUMAN INTERACTIONS (Tap-to-Select & Place)
+       ========================================================== */
+    function toggleSelectTile(tileId) {
+      if (state.isBotThinking || state.gameOver) return;
+      const activeP = state.players[state.currentTurnIndex];
+      if (activeP.type === 'bot') return;
+
+      const loc = findTileLocation(tileId);
+      if (!loc) return;
+      if (loc.zone === 'rack' && (state.suppressTileClick || (state.privacyEnabled && !state.isPeeking))) {
+        return;
+      }
+
+      // Table tiles are open for rearrangement from turn 1
+
+      sound.clack(620);
+      if (state.selectedIds.has(tileId)) {
+        state.selectedIds.delete(tileId);
+      } else {
+        state.selectedIds.add(tileId);
+      }
+      renderAll();
+    }
+
+    function pullSelectedTiles() {
+      const pulled = [];
+      const activeP = state.players[state.currentTurnIndex];
+
+      // Pull from rack
+      activeP.rack = activeP.rack.filter(t => {
+        if (state.selectedIds.has(t.id)) {
+          pulled.push(t);
+          state.tilesPlacedThisTurn.add(t.id);
+          return false;
+        }
+        return true;
+      });
+
+      // Pull from table melds
+      state.tableMelds.forEach(meld => {
+        meld.tiles = meld.tiles.filter(t => {
+          if (state.selectedIds.has(t.id)) {
+            pulled.push(t);
+            return false;
+          }
+          return true;
+        });
+      });
+
+      // Remove empty melds
+      state.tableMelds = state.tableMelds.filter(m => m.tiles.length > 0);
+      state.selectedIds.clear();
+      return pulled;
+    }
+
+    function createNewMeldFromSelected() {
+      if (state.selectedIds.size === 0 || state.isBotThinking) return;
+      const tiles = pullSelectedTiles();
+      if (tiles.length === 0) return;
+
+      const res = validateMeld(tiles);
+      state.tableMelds.push({
+        id: state.nextMeldId++,
+        isOriginalBeforeTurn: false,
+        tiles: res.valid ? res.ordered : tiles
+      });
+
+      sound.clack(440);
+      renderAll();
+    }
+
+    function addSelectedToMeld(meldIndex) {
+      if (state.selectedIds.size === 0 || state.isBotThinking) return;
+      const activeP = state.players[state.currentTurnIndex];
+      const targetMeld = state.tableMelds[meldIndex];
+      if (!targetMeld) return;
+
+      // Players can add tiles to any meld from turn 1
+
+      const tiles = pullSelectedTiles();
+      targetMeld.tiles.push(...tiles);
+      const res = validateMeld(targetMeld.tiles);
+      if (res.valid) {
+        targetMeld.tiles = res.ordered;
+      }
+
+      sound.clack(480);
+      renderAll();
+    }
+
+    function returnSelectedToRack() {
+      if (state.selectedIds.size === 0 || state.isBotThinking) return;
+      const activeP = state.players[state.currentTurnIndex];
+
+      // Only tiles placed from rack THIS turn can return to rack
+      let blockedCount = 0;
+      const toReturn = [];
+
+      for (const id of Array.from(state.selectedIds)) {
+        const loc = findTileLocation(id);
+        if (loc && loc.zone === 'table') {
+          if (state.tilesPlacedThisTurn.has(id)) {
+            toReturn.push(id);
+          } else {
+            blockedCount++;
+          }
+        }
+      }
+
+      if (toReturn.length === 0 && blockedCount > 0) {
+        setStatus('Only tiles played from your rack this turn can be returned to your rack.', 'error');
+        return;
+      }
+
+      state.tableMelds.forEach(meld => {
+        meld.tiles = meld.tiles.filter(t => {
+          if (toReturn.includes(t.id)) {
+            activeP.rack.push(t);
+            state.tilesPlacedThisTurn.delete(t.id);
+            state.selectedIds.delete(t.id);
+            return false;
+          }
+          return true;
+        });
+      });
+
+      state.tableMelds = state.tableMelds.filter(m => m.tiles.length > 0);
+      if (blockedCount > 0) {
+        setStatus('Returned your tiles; pre-existing table tiles must stay on the table.', 'error');
+      } else {
+        sound.clack(380);
+      }
+      renderAll();
+    }
+
+    function resetTurn() {
+      if (!state.turnSnapshot || state.isBotThinking) return;
+      const activeP = state.players[state.currentTurnIndex];
+      activeP.rack = state.turnSnapshot.rack.map(t => ({ ...t }));
+      state.tableMelds = state.turnSnapshot.tableMelds.map(m => ({
+        id: m.id,
+        isOriginalBeforeTurn: true,
+        tiles: m.tiles.map(t => ({ ...t }))
+      }));
+      state.selectedIds.clear();
+      state.tilesPlacedThisTurn.clear();
+      sound.clack(340);
+      setStatus('Turn reset to starting state.', 'normal');
+      renderAll();
+    }
+
+    function drawTileAndPass() {
+      if (state.isBotThinking || state.gameOver) return;
+      // Reset any uncommitted moves first
+      if (state.tilesPlacedThisTurn.size > 0 || hasTableChanged()) {
+        resetTurn();
+      }
+      const activeP = state.players[state.currentTurnIndex];
+      if (state.pool.length > 0) {
+        const drawn = state.pool.pop();
+        activeP.rack.push(drawn);
+        sound.clack(500);
+        setStatus(`${activeP.name} drew a tile.`, 'normal');
+      } else {
+        setStatus(`Pool is empty — ${activeP.name} passed.`, 'normal');
+      }
+      advanceTurn();
+    }
+
+    function hasTableChanged() {
+      if (!state.turnSnapshot) return false;
+      const snapStr = JSON.stringify(state.turnSnapshot.tableMelds.map(m => m.tiles.map(t => t.id)));
+      const curStr = JSON.stringify(state.tableMelds.map(m => m.tiles.map(t => t.id)));
+      return snapStr !== curStr;
+    }
+
+    function endTurnCommit() {
+      if (state.isBotThinking || state.gameOver) return;
+      const activeP = state.players[state.currentTurnIndex];
+
+      // 1. Must have played at least 1 tile from rack
+      if (state.tilesPlacedThisTurn.size === 0) {
+        setStatus('Play at least 1 tile from your rack, or tap "Draw Tile".', 'error');
+        return;
+      }
+
+      // 2. Every meld on the table must be valid
+      let newMeldsPoints = 0;
+      for (const meld of state.tableMelds) {
+        const res = validateMeld(meld.tiles);
+        if (!res.valid) {
+          setStatus(res.reason || `Invalid meld on table (${meld.tiles.length} tiles). Fix or Reset turn.`, 'error');
+          return;
+        }
+        meld.tiles = res.ordered;
+        if (!meld.isOriginalBeforeTurn) {
+          newMeldsPoints += res.points;
+        }
+      }
+
+      activeP.hasMelded = true;
+
+      sound.clack(720);
+
+      // 4. Check Win Condition
+      if (activeP.rack.length === 0) {
+        finishGame(activeP);
+        return;
+      }
+
+      advanceTurn();
+    }
+
+    function advanceTurn() {
+      state.currentTurnIndex = (state.currentTurnIndex + 1) % state.players.length;
+      beginTurn(true);
+    }
+
+    function finishGame(winner) {
+      state.gameOver = true;
+      sound.win();
+
+      let totalOpponentsPts = 0;
+      state.players.forEach(p => {
+        if (p.id !== winner.id) {
+          const pts = p.rack.reduce((acc, t) => acc + (t.isJoker ? 30 : t.number), 0);
+          p.score -= pts;
+          totalOpponentsPts += pts;
+        }
+      });
+      winner.score += totalOpponentsPts;
+
+      renderAll();
+
+      document.getElementById('gameover-title').textContent = `🏆 ${winner.name} Wins!`;
+      let html = `<p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">${winner.name} cleared their rack and scored +${totalOpponentsPts} points!</p>`;
+      html += `<table class="score-table"><thead><tr><th>Player</th><th>Tiles Left</th><th style="text-align:right;">Score</th></tr></thead><tbody>`;
+      const sorted = [...state.players].sort((a, b) => b.score - a.score);
+      sorted.forEach(p => {
+        html += `<tr><td><strong>${p.name}</strong></td><td>${p.rack.length}</td><td class="num">${p.score > 0 ? '+' : ''}${p.score}</td></tr>`;
+      });
+      html += `</tbody></table>`;
+      document.getElementById('gameover-body').innerHTML = html;
+      document.getElementById('modal-gameover').classList.add('open');
+    }
+
+    /* ==========================================================
+       AI BOT LOGIC (Initial 30pt Meld + Table Extensions)
+       ========================================================== */
+    function findCandidateMeldsInRack(rack) {
+      const candidates = [];
+      const jokers = rack.filter(t => t.isJoker);
+      const normals = rack.filter(t => !t.isJoker);
+
+      // Find Groups by number
+      for (let num = 1; num <= 13; num++) {
+        const ofNum = [];
+        const seenColors = new Set();
+        for (const t of normals) {
+          if (t.number === num && !seenColors.has(t.color)) {
+            seenColors.add(t.color);
+            ofNum.push(t);
+          }
+        }
+        if (ofNum.length >= 3) {
+          candidates.push({ tiles: ofNum.slice(0, 4), points: num * Math.min(4, ofNum.length) });
+          if (ofNum.length === 4) {
+            candidates.push({ tiles: ofNum.slice(0, 3), points: num * 3 });
+          }
+        } else if (ofNum.length === 2 && jokers.length >= 1) {
+          const combo = [...ofNum, jokers[0]];
+          candidates.push({ tiles: combo, points: num * 3 });
+        }
+      }
+
+      // Find Runs by color
+      for (const color of COLORS) {
+        const ofColor = normals.filter(t => t.color === color).sort((a, b) => a.number - b.number);
+        // Deduplicate same number in color
+        const uniqueNums = [];
+        for (const t of ofColor) {
+          if (uniqueNums.length === 0 || uniqueNums[uniqueNums.length - 1].number !== t.number) {
+            uniqueNums.push(t);
+          }
+        }
+
+        // Sliding consecutive runs
+        for (let i = 0; i < uniqueNums.length; i++) {
+          let run = [uniqueNums[i]];
+          let expected = uniqueNums[i].number + 1;
+          for (let j = i + 1; j < uniqueNums.length; j++) {
+            if (uniqueNums[j].number === expected) {
+              run.push(uniqueNums[j]);
+              expected++;
+              if (run.length >= 3) {
+                const res = validateMeld(run);
+                if (res.valid) candidates.push({ tiles: [...run], points: res.points });
+              }
+            } else {
+              break;
+            }
+          }
+          // Try bridging 1 gap with a joker
+          if (jokers.length >= 1 && i + 1 < uniqueNums.length) {
+            for (let len = 2; len <= 5 && i + len <= uniqueNums.length; len++) {
+              const slice = uniqueNums.slice(i, i + len);
+              const withJoker = [...slice, jokers[0]];
+              const res = validateMeld(withJoker);
+              if (res.valid) {
+                candidates.push({ tiles: res.ordered, points: res.points });
+              }
+            }
+          }
+        }
+      }
+
+      // Sort highest point / longest melds first
+      candidates.sort((a, b) => b.points - a.points || b.tiles.length - a.tiles.length);
+      return candidates;
+    }
+
+    function runBotTurn(bot) {
+      let playedCount = 0;
+      const candidates = findCandidateMeldsInRack(bot.rack);
+
+      // Select non-overlapping melds
+      const chosenMelds = [];
+      const usedIds = new Set();
+      let totalPoints = 0;
+
+      for (const cand of candidates) {
+        if (cand.tiles.every(t => !usedIds.has(t.id))) {
+          chosenMelds.push(cand);
+          cand.tiles.forEach(t => usedIds.add(t.id));
+          totalPoints += cand.points;
+        }
+      }
+
+      bot.hasMelded = true;
+      // Play any valid melds from rack
+      for (const m of chosenMelds) {
+        bot.rack = bot.rack.filter(t => !m.tiles.some(mt => mt.id === t.id));
+        state.tableMelds.push({ id: state.nextMeldId++, isOriginalBeforeTurn: false, tiles: m.tiles });
+        playedCount += m.tiles.length;
+      }
+
+      // Also try extending existing table melds with remaining rack tiles
+      let extended = true;
+      while (extended) {
+        extended = false;
+        for (let i = 0; i < bot.rack.length; i++) {
+          const tile = bot.rack[i];
+          for (const meld of state.tableMelds) {
+            const testTiles = [...meld.tiles, tile];
+            const res = validateMeld(testTiles);
+            if (res.valid) {
+              meld.tiles = res.ordered;
+              bot.rack.splice(i, 1);
+              playedCount++;
+              extended = true;
+              break;
+            }
+          }
+          if (extended) break;
+        }
+      }
+
+      state.isBotThinking = false;
+
+      if (playedCount > 0) {
+        sound.clack(640);
+        if (bot.rack.length === 0) {
+          finishGame(bot);
+          return;
+        }
+        setStatus(`🤖 ${bot.name} played ${playedCount} tile${playedCount > 1 ? 's' : ''}.`, 'success');
+        advanceTurn();
+      } else {
+        if (state.pool.length > 0) {
+          bot.rack.push(state.pool.pop());
+          setStatus(`🤖 ${bot.name} drew a tile.`, 'normal');
+        } else {
+          setStatus(`🤖 ${bot.name} passed (pool empty).`, 'normal');
+        }
+        advanceTurn();
+      }
+    }
+
+    /* ==========================================================
+       SORTING & RENDERING
+       ========================================================== */
+    function sortRackByNumber(rack) {
+      rack.sort((a, b) => {
+        if (a.isJoker !== b.isJoker) return a.isJoker ? 1 : -1;
+        if (a.number !== b.number) return a.number - b.number;
+        return COLOR_ORDER[a.color] - COLOR_ORDER[b.color];
+      });
+    }
+
+    function sortRackByColor(rack) {
+      rack.sort((a, b) => {
+        if (a.isJoker !== b.isJoker) return a.isJoker ? 1 : -1;
+        if (a.color !== b.color) return COLOR_ORDER[a.color] - COLOR_ORDER[b.color];
+        return a.number - b.number;
+      });
+    }
+
+    function sortRackSmart(rack) {
+      const jokers = rack.filter(t => t.isJoker);
+      const normals = rack.filter(t => !t.isJoker);
+
+      // 1. Prioritize pairs/groups of the same number (count >= 2)
+      const counts = {};
+      for (const t of normals) {
+        counts[t.number] = (counts[t.number] || 0) + 1;
+      }
+
+      const groupTiles = [];
+      const singleTiles = [];
+      for (const t of normals) {
+        if (counts[t.number] >= 2) {
+          groupTiles.push(t);
+        } else {
+          singleTiles.push(t);
+        }
+      }
+
+      // 2. From remaining single tiles, extract sequential runs of 3+ same color
+      const runTileIds = new Set();
+      const runTiles = [];
+      for (const color of COLORS) {
+        const ofColor = singleTiles.filter(t => t.color === color).sort((a, b) => a.number - b.number);
+        let i = 0;
+        while (i < ofColor.length) {
+          let j = i;
+          while (j + 1 < ofColor.length && ofColor[j + 1].number === ofColor[j].number + 1) {
+            j++;
+          }
+          if (j - i + 1 >= 3) {
+            for (let k = i; k <= j; k++) {
+              runTileIds.add(ofColor[k].id);
+              runTiles.push(ofColor[k]);
+            }
+          }
+          i = j + 1;
+        }
+      }
+
+      // 3. First section: pairs/groups + non-run singles in ascending numerical order
+      const mainSection = [
+        ...groupTiles,
+        ...singleTiles.filter(t => !runTileIds.has(t.id))
+      ].sort((a, b) => {
+        if (a.number !== b.number) return a.number - b.number;
+        return COLOR_ORDER[a.color] - COLOR_ORDER[b.color];
+      });
+
+      // 4. Rebuild rack: mainSection -> same-color sequential runs -> jokers
+      rack.length = 0;
+      rack.push(...mainSection, ...runTiles, ...jokers);
+    }
+
+    function createTileElement(tile, isNewThisTurn = false) {
+      const el = document.createElement('div');
+      el.className = `tile c-${tile.color}${tile.isJoker ? ' joker' : ''}${state.selectedIds.has(tile.id) ? ' selected' : ''}${isNewThisTurn ? ' new-this-turn' : ''}`;
+      if (tile.isJoker) {
+        el.innerHTML = `<span>🃏</span>`;
+      } else {
+        el.innerHTML = `<span>${tile.number}</span><span class="tile-dot"></span>`;
+      }
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleSelectTile(tile.id);
+      });
+      return el;
+    }
+
+    function renderPlayersBar() {
+      const bar = document.getElementById('players-bar');
+      bar.innerHTML = '';
+      state.players.forEach((p, idx) => {
+        const chip = document.createElement('div');
+        chip.className = `player-chip${idx === state.currentTurnIndex ? ' active' : ''}`;
+        chip.innerHTML = `
+          <div class="player-chip-top">
+            <span>${p.type === 'bot' ? '🤖' : '👤'} ${p.name}</span>
+            <span>${p.rack.length}</span>
+          </div>
+          <div class="player-chip-sub">
+            <span>${p.rack.length} tile${p.rack.length === 1 ? '' : 's'}</span>
+            <span>${p.score} pts</span>
+          </div>
+        `;
+        bar.appendChild(chip);
+      });
+    }
+
+    function renderTable() {
+      const area = document.getElementById('table-area');
+      area.innerHTML = '';
+
+      if (state.tableMelds.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-table-hint';
+        empty.innerHTML = 'Table is empty.<br>Tap tiles in your rack below, then tap <strong>+ New Meld</strong>.';
+        area.appendChild(empty);
+        return;
+      }
+
+      const activeP = state.players[state.currentTurnIndex];
+      const hasSelection = state.selectedIds.size > 0;
+
+      state.tableMelds.forEach((meld, mIdx) => {
+        const res = validateMeld(meld.tiles);
+        const canDropHere = hasSelection;
+
+        const group = document.createElement('div');
+        group.className = `meld-group${!res.valid ? ' invalid' : ''}${canDropHere ? ' drop-target' : ''}`;
+
+        meld.tiles.forEach(tile => {
+          group.appendChild(createTileElement(tile, state.tilesPlacedThisTurn.has(tile.id)));
+        });
+
+        if (canDropHere) {
+          const addBtn = document.createElement('button');
+          addBtn.className = 'meld-add-btn';
+          addBtn.textContent = '+';
+          addBtn.title = 'Add selected tiles to this meld';
+          addBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            addSelectedToMeld(mIdx);
+          });
+          group.appendChild(addBtn);
+
+          group.addEventListener('click', () => addSelectedToMeld(mIdx));
+        }
+
+        area.appendChild(group);
+      });
+    }
+
+    function updateRackPrivacy() {
+      const rackContainer = document.getElementById('rack-container');
+      const toggleBtn = document.getElementById('btn-privacy-toggle');
+      const activeP = state.players[state.currentTurnIndex];
+      const shouldHide = state.privacyEnabled && !state.isPeeking && activeP && activeP.type === 'human' && !state.gameOver;
+      if (rackContainer) {
+        rackContainer.classList.toggle('rack-hidden', shouldHide);
+      }
+      if (toggleBtn) {
+        toggleBtn.textContent = state.privacyEnabled ? '🔒 Hidden' : '🔓 Open';
+      }
+    }
+
+    function renderRack() {
+      const activeP = state.players[state.currentTurnIndex];
+      const rackEl = document.getElementById('rack-tiles');
+      rackEl.innerHTML = '';
+      updateRackPrivacy();
+
+      if (activeP.type === 'bot') {
+        document.getElementById('rack-owner-label').textContent = `${activeP.name} (${activeP.rack.length} tiles)`;
+        rackEl.innerHTML = `<span style="font-size:0.8rem; color:var(--text-muted); padding:10px;">🤖 ${activeP.name} is taking their turn...</span>`;
+        return;
+      }
+
+      document.getElementById('rack-owner-label').textContent = `${activeP.name}'s Rack (${activeP.rack.length} tiles)`;
+      activeP.rack.forEach(tile => {
+        rackEl.appendChild(createTileElement(tile, false));
+      });
+    }
+
+    function renderActionBar() {
+      const activeP = state.players[state.currentTurnIndex];
+      const isBot = activeP.type === 'bot' || state.isBotThinking || state.gameOver;
+      const hasSelection = state.selectedIds.size > 0;
+
+      let hasSelectedTableTile = false;
+      for (const id of state.selectedIds) {
+        const loc = findTileLocation(id);
+        if (loc && loc.zone === 'table') {
+          hasSelectedTableTile = true;
+          break;
+        }
+      }
+
+      document.getElementById('btn-new-meld').disabled = isBot || !hasSelection;
+      document.getElementById('btn-return-tile').disabled = isBot || !hasSelectedTableTile;
+      document.getElementById('btn-reset-turn').disabled = isBot || (state.tilesPlacedThisTurn.size === 0 && !hasTableChanged());
+      document.getElementById('btn-draw').disabled = isBot;
+      document.getElementById('btn-end-turn').disabled = isBot || state.tilesPlacedThisTurn.size === 0;
+    }
+
+    function renderAll() {
+      document.getElementById('pool-badge').textContent = `Pool: ${state.pool.length}`;
+      renderPlayersBar();
+      renderTable();
+      renderRack();
+      renderActionBar();
+    }
+
+    function setStatus(msg, type = 'normal') {
+      const el = document.getElementById('status-banner');
+      el.textContent = msg;
+      el.className = `status-banner${type === 'error' ? ' error' : (type === 'success' ? ' success' : '')}`;
+    }
+
+    /* ==========================================================
+       EVENT LISTENERS & MODALS
+       ========================================================== */
+    document.getElementById('btn-new-meld').addEventListener('click', createNewMeldFromSelected);
+    document.getElementById('btn-return-tile').addEventListener('click', returnSelectedToRack);
+    document.getElementById('btn-reset-turn').addEventListener('click', resetTurn);
+    document.getElementById('btn-draw').addEventListener('click', drawTileAndPass);
+    document.getElementById('btn-end-turn').addEventListener('click', endTurnCommit);
+
+    document.getElementById('btn-sort-num').addEventListener('click', () => {
+      const activeP = state.players[state.currentTurnIndex];
+      if (activeP.type === 'bot') return;
+      sortRackByNumber(activeP.rack);
+      sound.clack(450);
+      renderRack();
+    });
+
+    document.getElementById('btn-sort-color').addEventListener('click', () => {
+      const activeP = state.players[state.currentTurnIndex];
+      if (activeP.type === 'bot') return;
+      sortRackByColor(activeP.rack);
+      sound.clack(450);
+      renderRack();
+    });
+
+    document.getElementById('btn-sort-smart').addEventListener('click', () => {
+      const activeP = state.players[state.currentTurnIndex];
+      if (activeP.type === 'bot') return;
+      sortRackSmart(activeP.rack);
+      sound.clack(480);
+      renderRack();
+    });
+
+    document.getElementById('btn-privacy-toggle').addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.privacyEnabled = !state.privacyEnabled;
+      state.isPeeking = false;
+      updateRackPrivacy();
+    });
+
+    const rackContainerEl = document.getElementById('rack-container');
+    rackContainerEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    rackContainerEl.addEventListener('touchstart', (e) => {
+      if (!state.privacyEnabled) return;
+      if (e.target && e.target.closest && e.target.closest('.sort-btns')) return;
+      if (!state.isPeeking) {
+        state.isPeeking = true;
+        state.suppressTileClick = true;
+        updateRackPrivacy();
+        setTimeout(() => { state.suppressTileClick = false; }, 220);
+      }
+    }, { passive: true });
+
+    rackContainerEl.addEventListener('touchend', (e) => {
+      if (!state.privacyEnabled) return;
+      if (!e.touches || e.touches.length === 0) {
+        state.isPeeking = false;
+        updateRackPrivacy();
+      }
+    }, { passive: true });
+
+    rackContainerEl.addEventListener('touchcancel', () => {
+      state.isPeeking = false;
+      updateRackPrivacy();
+    }, { passive: true });
+
+    rackContainerEl.addEventListener('mousedown', (e) => {
+      if (!state.privacyEnabled) return;
+      if (e.target && e.target.closest && e.target.closest('.sort-btns')) return;
+      if (!state.isPeeking) {
+        state.isPeeking = true;
+        state.suppressTileClick = true;
+        updateRackPrivacy();
+        setTimeout(() => { state.suppressTileClick = false; }, 220);
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (state.isPeeking) {
+        state.isPeeking = false;
+        updateRackPrivacy();
+      }
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      sound.enabled = !sound.enabled;
+      document.getElementById('btn-sound').textContent = sound.enabled ? '🔊' : '🔇';
+    });
+
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      const cur = document.body.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.body.setAttribute('data-theme', next);
+      document.getElementById('btn-theme').textContent = next === 'dark' ? '🌙' : '☀️';
+      try { localStorage.setItem('rummikub_theme', next); } catch (e) {}
+    });
+
+    // Rules Modal
+    document.getElementById('btn-rules').addEventListener('click', () => {
+      document.getElementById('modal-rules').classList.add('open');
+    });
+    document.getElementById('btn-close-rules').addEventListener('click', () => {
+      document.getElementById('modal-rules').classList.remove('open');
+    });
+
+    // Privacy Curtain
+    document.getElementById('btn-privacy-ready').addEventListener('click', () => {
+      document.getElementById('modal-privacy').classList.remove('open');
+    });
+
+    // Settings Modal
+    function renderSettingsSeats() {
+      const list = document.getElementById('seat-list');
+      list.innerHTML = '';
+      for (let i = 0; i < setupConfig.count; i++) {
+        const seat = setupConfig.seats[i];
+        const row = document.createElement('div');
+        row.className = 'seat-row';
+
+        const input = document.createElement('input');
+        input.className = 'seat-input';
+        input.value = seat.name;
+        input.maxLength = 14;
+        input.addEventListener('input', (e) => {
+          seat.name = e.target.value || `Player ${i + 1}`;
+        });
+
+        const toggle = document.createElement('button');
+        toggle.className = 'seat-toggle';
+        toggle.textContent = seat.type === 'bot' ? '🤖 AI Bot' : '👤 Human';
+        toggle.addEventListener('click', () => {
+          seat.type = seat.type === 'human' ? 'bot' : 'human';
+          if (seat.type === 'bot' && seat.name.startsWith('Player')) {
+            seat.name = `Bot ${i + 1}`;
+          } else if (seat.type === 'human' && seat.name.startsWith('Bot')) {
+            seat.name = `Player ${i + 1}`;
+          }
+          renderSettingsSeats();
+        });
+
+        row.appendChild(input);
+        row.appendChild(toggle);
+        list.appendChild(row);
+      }
+    }
+
+    document.querySelectorAll('#player-count-group .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#player-count-group .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        setupConfig.count = parseInt(btn.dataset.count, 10);
+        renderSettingsSeats();
+      });
+    });
+
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      renderSettingsSeats();
+      document.getElementById('modal-settings').classList.add('open');
+    });
+    document.getElementById('btn-close-settings').addEventListener('click', () => {
+      document.getElementById('modal-settings').classList.remove('open');
+    });
+
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      document.getElementById('modal-settings').classList.remove('open');
+      startNewGame(setupConfig.seats.slice(0, setupConfig.count));
+    });
+
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      document.getElementById('modal-gameover').classList.remove('open');
+      renderSettingsSeats();
+      document.getElementById('modal-settings').classList.add('open');
+    });
+
+    // Init Theme & Start Default 2-Player Game
+    window.onload = () => {
+      try {
+        const saved = localStorage.getItem('rummikub_theme') || 'dark';
+        document.body.setAttribute('data-theme', saved);
+        document.getElementById('btn-theme').textContent = saved === 'dark' ? '🌙' : '☀️';
+      } catch (e) {}
+      startNewGame(setupConfig.seats.slice(0, setupConfig.count));
+    };
+  </script>
+</body>
+</html>
